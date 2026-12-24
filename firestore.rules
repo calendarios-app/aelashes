@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // Cambia PEGA_AQUI_EL_UID por el UID de la cuenta de AE Lashes (Authentication > Users)
+    function duena() { return request.auth != null && request.auth.uid == 'PEGA_AQUI_EL_UID'; }
+    function horarioValido(d) {
+      return d.fecha is string && d.fecha.matches('^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$')
+        && d.ini is int && d.fin is int && d.ini >= 0 && d.fin <= 1440 && d.fin > d.ini && d.fin - d.ini <= 720
+        && d.creado == request.time;
+    }
+
+    // Servicios, precios, horario y horas ocupadas (sin nombres). Lo lee cualquiera, lo escribe solo ella.
+    match /publico/{id} {
+      allow read: if true;
+      allow write: if duena();
+    }
+
+    // Nombre y teléfono de la clienta: solo ella los puede leer.
+    match /solicitudes/{id} {
+      allow read, update, delete: if duena();
+      allow create: if horarioValido(request.resource.data)
+        && request.resource.data.keys().hasOnly(['nombre','tel','nota','servicios','fecha','ini','fin','creado'])
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() >= 2 && request.resource.data.nombre.size() <= 60
+        && request.resource.data.tel is string && request.resource.data.tel.matches('^[0-9]{10}$')
+        && request.resource.data.nota is string && request.resource.data.nota.size() <= 300
+        && request.resource.data.servicios is list && request.resource.data.servicios.size() >= 1 && request.resource.data.servicios.size() <= 4
+        && get(/databases/$(db)/documents/publico/agenda).data.abierta == true
+        && existsAfter(/databases/$(db)/documents/apartados/$(id));
+    }
+
+    // Horario apartado mientras ella responde (sin nombres).
+    match /apartados/{id} {
+      allow read: if true;
+      allow update, delete: if duena();
+      allow create: if duena() || (horarioValido(request.resource.data)
+        && request.resource.data.keys().hasOnly(['fecha','ini','fin','estado','creado'])
+        && request.resource.data.estado == 'pendiente'
+        && existsAfter(/databases/$(db)/documents/solicitudes/$(id)));
+    }
+  }
+}
