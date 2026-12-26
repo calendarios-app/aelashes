@@ -12,6 +12,11 @@ const Nube = (() => {
     const f=new Set((D.bloqueados||[]).filter(x=>x>=hoy)), d=deISO(hoy);
     for(let i=0;i<=(Number(D.reservas.maxDias)||30)+31;i++){ const x=fISO(d); if(vacDe(x)) f.add(x); d.setDate(d.getDate()+1); }
     return [...f].sort(); }
+  function serviciosPub(){ const L=D.servicios.filter(enLinea), hay=L.some(conRetoque), p=v=>Number(v)>0?dinero(v):'Según el diseño';
+    return L.filter(s=>!(hay&&suelto(s))).map(s=>({id:s.id, nombre:s.nombre, sec:s.seccion||'Otros', desc:s.desc||'', dur:Number(s.duracion), precio:precioTxt(s),
+      rt:conRetoque(s)?{dur:Number(s.duracionR||s.duracion), p1:p(s.precioR1), p2:p(s.precioR2)}:null})); }
+  // la página manda el retoque como "id|r|fecha de la última visita"
+  const abrirSol = s => { let ultima=''; const servicios=(s.servicios||[]).map(x=>{ const [id,r,f]=String(x).split('|'); if(r==='r'&&/^\d{4}-\d\d-\d\d$/.test(f)) ultima=f; return id; }); return {...s, servicios, esRetoque:!!ultima, ultima}; };
   function info(){
     const hoy=fISO(new Date()), dias={};
     D.citas.forEach(c=>{ if(c.fecha<hoy||c.estado==='cancelada'||!c.duracion) return;
@@ -20,7 +25,7 @@ const Nube = (() => {
     return {equipo:D.equipo, estudio:D.estudio||'AE Lashes', abierta:!!D.reservas.activa, whatsapp:telLimpio(D.reservas.whatsapp),
       nota:D.reservas.nota||'', minHoras:Number(D.reservas.minHoras), maxDias:Number(D.reservas.maxDias), margen:Number(D.margen)||0,
       horario:D.horario, bloqueados:cerrados(hoy), dias,
-      servicios:D.servicios.filter(enLinea).map(s=>({id:s.id, nombre:s.nombre, desc:s.desc||'', dur:Number(s.duracion), precio:precioTxt(s)}))};
+      ret:{...D.retoqueDias, nota:notaRet()}, servicios:serviciosPub()};
   }
   async function subir(forzar){
     if(N.modo==='apagada'||!N.usuario||N.otroTelefono||!N.listo) return;
@@ -32,11 +37,11 @@ const Nube = (() => {
   }
   N.publicar = () => { clearTimeout(reloj); reloj=setTimeout(subir,600); };
 
-  N.leerDemo = () => { N.solicitudes=lee('ae-demo-solicitudes',[]); };
+  N.leerDemo = () => { N.solicitudes=lee('ae-demo-solicitudes',[]).map(abrirSol); };
   async function conectar(){ // al iniciar sesión
     const s=await F.getDoc(F.doc(db,'publico','agenda'));
     N.otroTelefono = s.exists() && s.data().equipo && s.data().equipo!==D.equipo; N.listo=true;
-    dejar=F.onSnapshot(F.collection(db,'solicitudes'), r=>{ N.solicitudes=r.docs.map(d=>({id:d.id,...d.data()})); N.error=''; cambio(); },
+    dejar=F.onSnapshot(F.collection(db,'solicitudes'), r=>{ N.solicitudes=r.docs.map(d=>abrirSol({id:d.id,...d.data()})); N.error=''; cambio(); },
       e=>{ N.error=e.code==='permission-denied'?'Esta cuenta todavía no tiene permiso. Revisa el UID en las reglas de Firebase.':'Sin conexión con las reservas.'; cambio(); });
     await subir(true);
     if(!N.otroTelefono){ const v=await F.getDocs(F.query(F.collection(db,'apartados'),F.where('fecha','<',fISO(new Date())))); v.docs.forEach(d=>F.deleteDoc(d.ref).catch(()=>{})); }

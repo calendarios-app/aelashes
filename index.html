@@ -162,6 +162,9 @@ a.btn-n.claro{background:#fff;color:var(--negro)}
 .ig{width:100%;gap:10px;margin-bottom:24px}
 .vista.ancha button{flex:1}
 #igImg{display:block;margin:14px auto;border-radius:12px;border:1px solid var(--linea);width:auto;max-width:100%;height:46vh}
+/* secciones */
+.secc{font-weight:500;font-size:17px;padding:16px 0 2px}
+#cajaRet{border-top:1px solid var(--linea);margin-top:14px}
 /* mensajes */
 .hoy-msj{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--negro);border-radius:12px;padding:12px 12px 12px 16px;margin-bottom:22px}
 .hoy-msj b{font-size:19px}
@@ -231,6 +234,8 @@ function datosIniciales(){
     bloqueados:[],         // días sueltos cerrados a mano
     vacaciones:[],         // {id, ini, fin} con ambos días incluidos
     vistaCal:'mes',
+    retoqueDias:{min:15, corte:17, max:20}, // primer precio de min a corte, segundo hasta max; después es aplicación nueva
+    notaRetoque:'',
     reservas:{activa:true, whatsapp:'', nota:'', minHoras:12, maxDias:30},
     servicios:[
       s('Clásicas',true), s('Híbridas',true), s('Volumen',true), s('Mega volumen',true),
@@ -270,7 +275,11 @@ function cargar(){
   catch(e){ D = datosIniciales(); cargaMala = true; }
   cargarFaltantes();
 }
-function cargarFaltantes(){ if(!D.estudio) D.estudio='AE Lashes'; const base = datosIniciales(); for(const k in base) if(D[k]===undefined) D[k]=base[k]; }
+function cargarFaltantes(){ if(!D.estudio) D.estudio='AE Lashes'; const base = datosIniciales(); for(const k in base) if(D[k]===undefined) D[k]=base[k];
+  D.servicios.forEach(x=>{ if(!x.seccion) x.seccion=seccionDe(x.nombre); });
+  if(D.diasRetoque===21&&!D.avisoRet15){ D.diasRetoque=14; } D.avisoRet15=true; } // 21 días ya era tarde: pasados 20 es aplicación nueva
+const SECCIONES = ['Básicas','Volumen','Efectos','Otros'];
+function seccionDe(n){ return /mega|mojad|h[uú]med|wispy|hawai/i.test(n)?'Efectos':/volumen|egipci|grieg|ruso/i.test(n)?'Volumen':/cl[aá]sic|h[ií]brid|r[ií]mel|aura/i.test(n)?'Básicas':'Otros'; }
 function guardar(){
   try{ localStorage.setItem(CLAVE, JSON.stringify(D)); Nube.publicar(); }
   catch(e){ aviso('No se pudo guardar en este dispositivo'); }
@@ -372,6 +381,8 @@ const MENSAJES = {
     x:'¡Hola {nombre}! 🖤 Vi tu solicitud para el {fecha} a las {hora}, pero no tengo ese espacio. ¿Te propongo otro horario?'},
   retoque:{t:'Invitación a retoque', cuando:'Al tocar "Escribirle" en Les toca retoque', d:['nombre','dias','estudio','enlace'],
     x:'¡Hola {nombre}! 🖤 Ya pasaron {dias} días desde tu última cita de pestañas en {estudio}. ¿Te agendo tu retoque?'},
+  nueva:{t:'Invitación a aplicación nueva', cuando:'En lugar del retoque, cuando ya pasaron los días', d:['nombre','dias','estudio','enlace'],
+    x:'¡Hola {nombre}! 🖤 Ya pasaron {dias} días desde tu última cita de pestañas en {estudio}, así que ya te toca aplicación nueva. ¿Te agendo?'},
   tarjeta:{t:'Tarjeta de lealtad', cuando:'Al enviar la tarjeta después de una visita', d:['nombre','visitas','meta','beneficio','estudio'],
     x:'¡Gracias por tu visita, {nombre}! 🖤 Ya llevas {visitas} de {meta} pestañas en tu tarjeta de {estudio}.'},
   premio:{t:'Tarjeta completa', cuando:'Al enviar la tarjeta cuando ya ganó su beneficio', d:['nombre','beneficio','meta','estudio'],
@@ -381,7 +392,7 @@ const plantilla = k => D.mensajes[k] || MENSAJES[k].x;
 const llenar = (txt,v) => txt.replace(/\{(\w+)\}/g,(m,c)=>c in v ? v[c] : m);
 const mensaje = (k,v) => llenar(plantilla(k), {estudio:nombreEstudio()||'AE Lashes', enlace:urlReservas(), ...v, nombre:String(v.nombre).trim().split(' ')[0]});
 const linkWa = (tel,txt) => `https://wa.me/${telLimpio(tel)}?text=${encodeURIComponent(txt)}`;
-const datosCita = (fecha,hora,ids) => ({fecha:fechaLarga(deISO(fecha)).toLowerCase(), hora:hora12(hora), servicios:ids.map(id=>servicio(id)?.nombre).filter(Boolean).join(' + ').toLowerCase()});
+const datosCita = (fecha,hora,c) => ({fecha:fechaLarga(deISO(fecha)).toLowerCase(), hora:hora12(hora), servicios:nomServs({...c,servicios:c.servicios.filter(servicio)}).join(' + ').toLowerCase()});
 function textoTarjeta(k){ const l=lealtad(k.id), llena=l.enCiclo===0&&l.disponibles>0;
   return mensaje(llena?'premio':'tarjeta',{nombre:k.nombre, visitas:llena?l.n:l.enCiclo, meta:l.n, beneficio:l.beneficio}); }
 function formMensaje(k){
@@ -449,6 +460,24 @@ const rangoTxt = v => v.ini===v.fin ? corta(v.ini) : v.ini.slice(0,7)===v.fin.sl
 const MODOS = {desde:'Desde $…', fijo:'Precio fijo', rango:'Rango (de $… a $…)', diseno:'Según el diseño, sin precio'};
 function precioTxt(s){ const m=s.modo||'desde', p=Number(s.precio), x=Number(s.precioMax);
   if(m==='diseno'||!p) return 'Según el diseño'; if(m==='fijo') return dinero(p); if(m==='rango'&&x>p) return `${dinero(p)} a ${dinero(x)}`; return 'Desde '+dinero(p); }
+// ---- retoques: el precio depende de los días entre la última visita y la cita
+const conRetoque = s => !!s && s.retoque && (Number(s.precioR1)>0||Number(s.precioR2)>0);
+const suelto = s => /^\s*retoque\s*$/i.test(s?.nombre||''); // el servicio "Retoque" de antes, sin precio por tipo
+const diasEntre = (a,b) => Math.round((deISO(b)-deISO(a))/864e5);
+const tramoRet = d => d<=D.retoqueDias.corte?1:d<=D.retoqueDias.max?2:0;
+const rangoRet = t => t===1?`${D.retoqueDias.min} a ${D.retoqueDias.corte} días`:`${D.retoqueDias.corte+1} a ${D.retoqueDias.max} días`;
+const notaRet = () => (D.notaRetoque||'').trim() || `Para que cuente como retoque, ven con mínimo el 60% de tus extensiones y dentro de los ${D.retoqueDias.max} días. De lo contrario, será aplicación nueva.`;
+// cobro que se puede calcular solo; '' si algún precio no es fijo
+function cobroDe(ids, esRet, ultima, fecha){ let t=0; if(!ids.length) return '';
+  for(const id of ids){ const x=servicio(id); if(!x) return ''; let v='';
+    if(esRet&&x.retoque&&!suelto(x)){ const k=ultima&&fecha?tramoRet(diasEntre(ultima,fecha)):-1; v=k===0?((x.modo||'fijo')==='fijo'?x.precio:''):k===1?x.precioR1:k===2?x.precioR2:''; }
+    else if((x.modo||'fijo')==='fijo') v=x.precio;
+    if(v===''||v==null||!Number(v)) return ''; t+=Number(v); }
+  return t; }
+const nomServ = (c,id) => { const x=servicio(id); return !x?'Servicio eliminado':c.esRetoque&&x.retoque&&!suelto(x)?`Retoque de ${x.nombre}`:x.nombre; };
+const nomServs = c => c.servicios.map(id=>nomServ(c,id));
+const filaServ = s => `<div class="lista-item" data-editserv="${s.id}" style="${s.activo?'':'opacity:.5'}">
+        <div><b>${esc(s.nombre)}</b><div class="muted">${s.activo?'':'Oculto. '}${[s.duracion?durTxt(s.duracion):'Sin duración',precioTxt(s)].join(', ')+(conRetoque(s)?`. Retoque ${[s.precioR1,s.precioR2].map(p=>Number(p)?dinero(p):'sin precio').join(' y ')}`:'')+(s.enLinea===false?', no se reserva en línea':'')}</div></div><span class="muted">›</span></div>`;
 const enLinea = s => s.activo && s.enLinea!==false && Number(s.duracion)>0;
 const servicio = id => D.servicios.find(s=>s.id===id);
 const clienta = id => D.clientas.find(c=>c.id===id);
@@ -482,11 +511,11 @@ function vRetoques(){
   const cuando=n=>n<=0?'hoy':n===1?'ayer':`hace ${n} días`;
   return `<div class="retoques"><h3>Retoques</h3>
     ${toca.map(({k,dias})=>{ const ya=yaAvisada(k,dias), av=ya?diasDesde(k.avisoRetoque):0;
-      return `<div class="lista-item"><div data-clienta="${k.id}"><b>${esc(k.nombre)}</b><div>Vino hace ${dias} días${ya?`. Le escribiste ${cuando(av)}`:''}</div></div>${k.tel?`<a class="btn-n ${ya?'claro':''}" data-avisada="${k.id}" href="${esc(linkRetoque(k,dias))}" target="_blank" rel="noopener">${ya?'Otra vez':'Escribirle'}</a>`:`<button class="btn-n" data-nueva-para="${k.id}">Agendar</button>`}</div>`; }).join('')||`<p>Hoy a nadie le toca. Aquí saldrá quien cumpla ${D.diasRetoque} días de su última cita, para escribirle.</p>`}
+      return `<div class="lista-item"><div data-clienta="${k.id}"><b>${esc(k.nombre)}</b><div>Vino hace ${dias} días${dias>D.retoqueDias.max?', ya sería aplicación nueva':''}${ya?`. Le escribiste ${cuando(av)}`:''}</div></div>${k.tel?`<a class="btn-n ${ya?'claro':''}" data-avisada="${k.id}" href="${esc(linkRetoque(k,dias))}" target="_blank" rel="noopener">${ya?'Otra vez':'Escribirle'}</a>`:`<button class="btn-n" data-nueva-para="${k.id}">Agendar</button>`}</div>`; }).join('')||`<p>Hoy a nadie le toca. Aquí saldrá quien cumpla ${D.diasRetoque} días de su última cita, para escribirle.</p>`}
     ${pronto.length?`<p class="sub">Próximas</p>${pronto.slice(0,5).map(({k,dias})=>`<div class="lista-item baja" data-clienta="${k.id}"><span>${esc(k.nombre)}</span><span>${D.diasRetoque-dias===1?'mañana':`en ${D.diasRetoque-dias} días`}</span></div>`).join('')}`:''}
     ${sin.length?`<p class="sub">Falta marcar si vinieron</p><p>Mientras no las marques como completadas, no cuentan para el retoque.</p>${sin.slice(0,5).map(c=>`<div class="lista-item baja" data-sin-marcar="${c.id}"><span>${esc(clienta(c.clientaId)?.nombre||'Sin nombre')}</span><span>${corta(c.fecha)} ›</span></div>`).join('')}`:''}
   </div>`; }
-const linkRetoque = (k,dias) => linkWa(k.tel, mensaje('retoque',{nombre:k.nombre,dias}));
+const linkRetoque = (k,dias) => linkWa(k.tel, mensaje(dias>D.retoqueDias.max?'nueva':'retoque',{nombre:k.nombre,dias}));
 
 function render(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('activo', b.dataset.tab===tab));
@@ -521,7 +550,7 @@ function vAgenda(){
     <div class="dia-tit"><h2>${DIAS[sel.getDay()]} ${sel.getDate()}</h2><p class="muted">${vac?'De vacaciones':h.abierto?`${hora12(h.ini)} a ${hora12(h.fin)}`:'Día cerrado'}</p></div>`;
   const filas = lista.map(c=>{
     const cl = clienta(c.clientaId) || {nombre:'(sin nombre)'}, l=lealtad(c.clientaId), med=medidasTxt(c.medidas);
-    const servs = c.servicios.map(id=>servicio(id)?.nombre||'Servicio eliminado');
+    const servs = nomServs(c);
     const apagada = c.estado==='cancelada'||c.estado==='noasistio';
     return [aMin(c.hora), `<div class="tramo"><div class="hora">${hora12(c.hora)}</div>
       <button data-cita="${c.id}" class="bloque ${apagada?'apagada':c.estado==='completada'?'hecha':c.id===sig?'sigue':''}" style="min-height:${Math.min(170,Math.max(72,c.duracion*.85))}px">
@@ -556,9 +585,14 @@ function huecos(fecha, citas, h){
 /* ============ SOLICITUDES EN LÍNEA ============ */
 const enPuerta = () => Nube.solicitudes.filter(s=>!D.citas.some(c=>c.id==='sol-'+s.id)).sort((a,b)=>(a.fecha+pad(a.ini)).localeCompare(b.fecha+pad(b.ini)));
 function choque(s){ return D.citas.find(c=>{ if(c.fecha!==s.fecha||c.estado==='cancelada') return false; const a=aMin(c.hora); return s.ini<a+c.duracion+D.margen && s.fin+D.margen>a; }); }
+const txtRet = s => { const d=diasEntre(s.ultima,s.fecha), $c=cobroDe(s.servicios,true,s.ultima,s.fecha); return `Llegará con ${d} días${$c?`, ${dinero($c)}`:''}. Dice que su última visita fue el ${corta(s.ultima)}.${ultimaVisita(s)}`; };
+// compara lo que dijo la clienta con lo que hay en la agenda
+function ultimaVisita(s){ const t=telLimpio(s.tel).slice(-10), k=D.clientas.find(x=>x.tel&&telLimpio(x.tel).slice(-10)===t); if(!k) return ' No está en tu lista de clientas.';
+  const u=D.citas.filter(c=>c.clientaId===k.id&&c.estado==='completada'&&c.fecha<s.fecha).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
+  return !u?'':u.fecha===s.ultima?' Coincide con tu agenda.':` <b>En tu agenda fue el ${corta(u.fecha)}.</b>`; }
 function vSolicitudes(){ const L=enPuerta(); if(!L.length) return '';
   return `<div class="retoques sols"><h3>${L.length===1?'1 solicitud nueva':L.length+' solicitudes nuevas'}</h3>${L.map(s=>{ const ch=choque(s);
-    return `<div class="sol"><b>${esc(s.nombre)}</b><div>${esc(s.servicios.map(id=>servicio(id)?.nombre||'Servicio eliminado').join(' + '))}</div>
+    return `<div class="sol"><b>${esc(s.nombre)}</b><div>${esc(nomServs(s).join(' + '))}</div>${s.esRetoque?`<div>${txtRet(s)}</div>`:''}
       <div>${fechaLarga(deISO(s.fecha))}, ${hora12(aHora(s.ini))} a ${hora12(aHora(s.fin))}</div>${s.nota?`<div class="nota">${esc(s.nota)}</div>`:''}
       ${!abre(s.fecha)?`<div><b>${vacDe(s.fecha)?'Ese día estás de vacaciones':'Ese día está cerrado'}</b></div>`:''}
       ${ch?`<div><b>Se empalma con ${esc(clienta(ch.clientaId)?.nombre||'otra cita')}</b></div>`:''}
@@ -571,14 +605,14 @@ async function resolver(id, ok){
   if(ok && !D.citas.some(c=>c.id==='sol-'+id)){
     const tel=x=>telLimpio(x).slice(-10); let k=D.clientas.find(x=>x.tel&&tel(x.tel)===tel(s.tel)) || D.clientas.find(x=>!x.tel&&x.nombre.toLowerCase()===nom.toLowerCase());
     if(!k){ k={id:uid(),nombre:nom,tel:s.tel,notas:''}; D.clientas.push(k); } else if(!k.tel) k.tel=s.tel;
-    const sv=s.servicios.map(servicio), fijo=sv.every(x=>x&&x.modo==='fijo'&&Number(x.precio)), med=ultimaCon(k.id)?.medidas;
-    D.citas.push({id:'sol-'+id, creada:new Date().toISOString(), clientaId:k.id, fecha:s.fecha, hora:aHora(s.ini), servicios:s.servicios, duracion:s.fin-s.ini, monto:fijo?sv.reduce((a,x)=>a+Number(x.precio),0):'', anticipo:'', estado:'agendada', notas:s.nota||'', imagenes:[], medidas:med?{...med}:{}});
+    const med=ultimaCon(k.id)?.medidas;
+    D.citas.push({id:'sol-'+id, creada:new Date().toISOString(), clientaId:k.id, fecha:s.fecha, hora:aHora(s.ini), servicios:s.servicios, duracion:s.fin-s.ini, monto:cobroDe(s.servicios,s.esRetoque,s.ultima,s.fecha), esRetoque:!!s.esRetoque, ultima:s.ultima||'', anticipo:'', estado:'agendada', notas:s.nota||'', imagenes:[], medidas:med?{...med}:{}});
     diaSel=s.fecha; guardar();
   }
   try{ await Nube.resolver(s, ok?'aceptada':'rechazada'); }
   catch(e){ aviso(ok?'La cita se guardó, pero falta avisar a la página. Revisa tu internet.':'No se pudo rechazar. Revisa tu internet.'); render(); return; }
   tab='agenda'; render(); window.scrollTo(0,0);
-  const t=mensaje(ok?'confirmacion':'rechazo',{nombre:nom, ...datosCita(s.fecha,aHora(s.ini),s.servicios)});
+  const t=mensaje(ok?'confirmacion':'rechazo',{nombre:nom, ...datosCita(s.fecha,aHora(s.ini),s)});
   abrirHoja(`<div class="hoja-top"><h2>${ok?'Cita confirmada':'Solicitud rechazada'}</h2><button class="btn-txt" data-cerrar>Cerrar</button></div>
     <p>Avísale a ${esc(nom.split(' ')[0])}. El mensaje ya va escrito, solo tocas Enviar.</p><p class="muted">${esc(t)}</p>
     <a class="btn enlace" href="${esc(linkWa(s.tel,t))}" target="_blank" rel="noopener">Avisarle por WhatsApp</a>`);
@@ -594,6 +628,8 @@ function vReservas(){
     ${Nube.otroTelefono?`<div class="aviso">Tu página está ligada a la agenda de otro teléfono. Si ahora usarás este, sus citas serán las que cuenten.<br><button class="btn-txt" data-este-tel>Usar este teléfono</button></div>`:''}
     <div class="switch"><span>Recibir solicitudes</span><input type="checkbox" id="rActiva" ${r.activa?'checked':''}></div>
     ${sinDur.length?`<div class="aviso">No aparecen en tu página porque les falta la duración: ${esc(sinDur.map(s=>s.nombre).join(', '))}. Tócalos en Servicios para agregarla.</div>`:''}
+    ${(()=>{ const f=D.servicios.filter(x=>x.activo&&x.enLinea!==false&&x.retoque&&!suelto(x)&&!conRetoque(x)); return f.length?`<div class="aviso">Falta el precio de retoque: ${esc(f.map(x=>x.nombre).join(', '))}. Sin él, tus clientas no pueden pedir retoque de ese tipo.</div>`:''; })()}
+    ${D.servicios.some(x=>suelto(x)&&enLinea(x))&&D.servicios.some(x=>enLinea(x)&&conRetoque(x))?'<p class="muted">El servicio suelto "Retoque" ya no sale en tu página, porque ahora cada tipo tiene el suyo.</p>':''}
     <div class="fila" style="margin:12px 0"><button class="btn-2" data-ver-pagina>Ver mi página</button><button class="btn-2" data-copiar>Compartir enlace</button></div>
     <label>Tu WhatsApp (para que te avisen)</label><input id="rWa" type="tel" inputmode="tel" placeholder="10 dígitos" value="${esc(r.whatsapp)}">
     <label>Con cuánta anticipación pueden pedir cita</label><select id="rMin">${[[2,'2 horas antes'],[6,'6 horas antes'],[12,'12 horas antes'],[24,'1 día antes'],[48,'2 días antes']].map(([v,t])=>`<option value="${v}" ${Number(r.minHoras)===v?'selected':''}>${t}</option>`).join('')}</select>
@@ -674,7 +710,7 @@ function porMandar(){
     .sort((a,b)=>claveCita(a).localeCompare(claveCita(b))).forEach(c=>{ const k=clienta(c.clientaId); if(!k||salt.includes('c'+c.id)) return;
       if(!k.tel){ sinTel.push(k); return; } L.push({id:'c'+c.id, tipo:'Recordatorio', k, sub:`Cita ${c.fecha===hoy?'hoy':'mañana'} a las ${hora12(c.hora)}`, url:recordatorio(c)}); });
   retoques().filter(x=>x.dias>=D.diasRetoque&&!yaAvisada(x.k,x.dias)).reverse().forEach(({k,dias})=>{ if(salt.includes('k'+k.id)) return;
-      if(!k.tel){ sinTel.push(k); return; } L.push({id:'k'+k.id, tipo:'Retoque', k, sub:`Vino hace ${dias} días`, url:linkRetoque(k,dias)}); });
+      if(!k.tel){ sinTel.push(k); return; } L.push({id:'k'+k.id, tipo:dias>D.retoqueDias.max?'Aplicación nueva':'Retoque', k, sub:`Vino hace ${dias} días`, url:linkRetoque(k,dias)}); });
   return {L, sinTel:[...new Set(sinTel)]};
 }
 let tanda=null; // {hechos, ultimo} mientras los manda
@@ -738,6 +774,8 @@ function formCita(cita, preset={}){
       <input name="tel" type="tel" inputmode="tel" placeholder="10 dígitos" value="${esc(cl?.tel||'')}">
       <label>Servicios (puedes elegir varios)</label>
       <div class="servs" id="servs">${activos.map(s=>`<button type="button" class="serv ${c.servicios.includes(s.id)?'sel':''}" data-serv="${s.id}">${esc(s.nombre)}</button>`).join('')}</div>
+      <div id="cajaRet" hidden><div class="switch"><span>Es retoque</span><input type="checkbox" name="esRetoque" ${c.esRetoque?'checked':''}></div>
+        <div id="cajaUlt"><label style="margin-top:0">Última aplicación o retoque</label><input name="ultima" type="date" value="${c.ultima||''}"><p class="muted" id="notaUlt"></p></div></div>
       <div class="fila">
         <div><label>Fecha</label><input name="fecha" type="date" value="${c.fecha}" required></div>
         <div><label>Hora</label><input name="hora" type="time" step="900" value="${c.hora}" required></div>
@@ -795,15 +833,21 @@ function formCita(cita, preset={}){
     for(const file of e.target.files){ try{ fotos.push({id:uid(), data:await comprimir(file)}); }catch(err){ aviso('No se pudo leer una imagen'); } }
     e.target.value=''; pintarFotos();
   });
+  let auto = null; // último cobro que puso la app; si ella escribe otro, ya no se toca
+  const esRet = () => f.esRetoque.checked && sel.some(id=>servicio(id)?.retoque&&!suelto(servicio(id)));
+  const cobrar = () => {
+    $('#cajaRet').hidden = !sel.some(id=>servicio(id)?.retoque&&!suelto(servicio(id))); $('#cajaUlt').hidden = !f.esRetoque.checked;
+    if(f.ultima.value && f.fecha.value){ const d=diasEntre(f.ultima.value,f.fecha.value); $('#notaUlt').textContent = d<0?'Esa fecha es después de la cita.':tramoRet(d)?`Llegará con ${d} días.`:`Llegará con ${d} días: ya sería aplicación nueva.`; } else $('#notaUlt').textContent='Con esta fecha se calculan los días y el precio.';
+    const v = cobroDe(sel, esRet(), f.ultima.value, f.fecha.value), ya=f.monto.value;
+    if(ya===''||ya===auto){ f.monto.value=v; auto=String(v); }
+  };
   const recalcular = () => {
-    const dur = sel.reduce((a,id)=>a+(Number(servicio(id)?.duracion)||0),0);
+    const dur = sel.reduce((a,id)=>{ const x=servicio(id); return a+(Number(esRet()&&x?.retoque&&x.duracionR||x?.duracion)||0); },0);
     if(dur){
       if(![...f.duracion.options].some(o=>Number(o.value)===dur)){ const o=new Option(durTxt(dur),dur); f.duracion.add(o); }
       f.duracion.value = dur;
     }
-    const pr = sel.map(id=>(servicio(id)?.modo||'fijo')==='fijo'?servicio(id)?.precio:'').filter(p=>p!==''&&p!=null);
-    if(pr.length===sel.length && sel.length && !f.monto.value) f.monto.value = pr.reduce((a,p)=>a+Number(p),0);
-    validar();
+    cobrar(); validar();
   };
   const validar = () => {
     const msgs=[];
@@ -829,6 +873,10 @@ function formCita(cita, preset={}){
   const traerMedidas = id => { const u=id&&ultimaCon(id,c.id); if(!u||f.curva.value||f.grosor.value||f.largo.value) return;
     f.curva.value=u.medidas.curva||''; f.grosor.value=u.medidas.grosor||''; f.largo.value=u.medidas.largo||'';
     $('#medNota').textContent=`Son las de su cita del ${deISO(u.fecha).getDate()} de ${MESES[deISO(u.fecha).getMonth()]}. Cámbialas si quieres.`; };
+  const traerUltima = id => { if(f.ultima.value||!id) return; const u=D.citas.filter(x=>x.clientaId===id&&x.id!==c.id&&x.estado==='completada'&&x.fecha<=f.fecha.value).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0]; if(u) f.ultima.value=u.fecha; };
+  const idNombre = () => D.clientas.find(k=>k.nombre.toLowerCase()===f.nombre.value.trim().toLowerCase())?.id;
+  f.esRetoque.addEventListener('change',()=>{ if(f.esRetoque.checked) traerUltima(idNombre()); recalcular(); });
+  f.ultima.addEventListener('change',cobrar); f.fecha.addEventListener('change',cobrar);
   if(!cita) traerMedidas(c.clientaId);
   f.nombre.addEventListener('change', ()=>{
     const x=D.clientas.find(k=>k.nombre.toLowerCase()===f.nombre.value.trim().toLowerCase());
@@ -836,7 +884,7 @@ function formCita(cita, preset={}){
     if(x) traerMedidas(x.id);
   });
   ['fecha','hora'].forEach(n=>f[n].addEventListener('input',validar)); f.duracion.addEventListener('change',validar);
-  validar();
+  if(cita) auto=null; { const m=f.monto.value; cobrar(); if(cita) f.monto.value=m; } validar();
 
   f.addEventListener('submit', async e=>{
     e.preventDefault();
@@ -846,6 +894,7 @@ function formCita(cita, preset={}){
     if(!k){ k={id:uid(), nombre, tel:f.tel.value.trim(), notas:''}; D.clientas.push(k); }
     else if(f.tel.value.trim()) k.tel=f.tel.value.trim();
     const datos = {
+      esRetoque:esRet(), ultima:esRet()?f.ultima.value:'',
       clientaId:k.id, fecha:f.fecha.value, hora:f.hora.value, servicios:sel,
       duracion:Number(f.duracion.value), monto:f.monto.value===''?'':Number(f.monto.value),
       anticipo: f.anticipo ? (f.anticipo.value===''?'':Number(f.anticipo.value)) : (c.anticipo??''),
@@ -865,7 +914,7 @@ function formCita(cita, preset={}){
   });
 }
 
-function recordatorio(c){ const k=clienta(c.clientaId); return k?.tel ? linkWa(k.tel, mensaje('recordatorio',{nombre:k.nombre, ...datosCita(c.fecha,c.hora,c.servicios)})) : ''; }
+function recordatorio(c){ const k=clienta(c.clientaId); return k?.tel ? linkWa(k.tel, mensaje('recordatorio',{nombre:k.nombre, ...datosCita(c.fecha,c.hora,c)})) : ''; }
 
 /* ============ CLIENTAS ============ */
 function vClientas(){
@@ -900,7 +949,7 @@ function fichaClienta(k){
     ${tarjetaLealtad(k)}
     <h3>Historial, ${dinero(total)} en total</h3>
     <div class="card">${cs.length?cs.map(c=>`<div class="lista-item"><div><b>${deISO(c.fecha).getDate()} ${MESES[deISO(c.fecha).getMonth()].slice(0,3)} ${deISO(c.fecha).getFullYear()}</b>
-      <div class="muted">${esc(c.servicios.map(id=>servicio(id)?.nombre||'—').join(' + '))}${medidasTxt(c.medidas)?`<br>${esc(medidasTxt(c.medidas))}`:''}</div>
+      <div class="muted">${esc(nomServs(c).join(' + '))}${medidasTxt(c.medidas)?`<br>${esc(medidasTxt(c.medidas))}`:''}</div>
       ${(c.imagenes||[]).map(id=>`<img class="mini" data-img="${id}" data-ver-img alt="">`).join('')}</div>
       <div style="text-align:right"><span class="chip ${c.estado==='completada'?'ok':c.estado==='agendada'?'':'gris'}">${ESTADOS[c.estado]}</span>${c.monto!==''?`<div class="muted">${dinero(c.monto)}</div>`:''}</div></div>`).join(''):'<div class="muted">Sin citas todavía.</div>'}</div>
     <button class="btn-peligro" style="width:100%" data-borrar-clienta="${k.id}">Eliminar clienta</button>`);
@@ -957,8 +1006,7 @@ function vAjustes(){
       <p class="muted">Aparece en los mensajes de WhatsApp.</p></div>
     <h3>Servicios</h3>
     <div class="card">
-      ${D.servicios.map(s=>`<div class="lista-item" data-editserv="${s.id}" style="${s.activo?'':'opacity:.5'}">
-        <div><b>${esc(s.nombre)}</b><div class="muted">${s.activo?'':'Oculto. '}${[s.duracion?durTxt(s.duracion):'Sin duración',precioTxt(s)].join(', ')+(s.enLinea===false?', no se reserva en línea':'')}</div></div><span class="muted">›</span></div>`).join('')}
+      ${SECCIONES.flatMap(x=>D.servicios.filter(s=>(s.seccion||'Otros')===x).map((s,i)=>(i?'':`<div class="secc">${x}</div>`)+filaServ(s))).join('')}
       <button class="btn-2" style="width:100%;margin-top:10px" data-nuevoserv>+ Agregar servicio</button>
     </div>
     <h3>Reservas en línea</h3>
@@ -979,7 +1027,10 @@ function vAjustes(){
     <div class="card"><p class="muted" style="margin-top:0">Los textos que se mandan por WhatsApp. Toca uno para cambiarlo.</p>${Object.entries(MENSAJES).map(([k,m])=>`<div class="lista-item" data-msj="${k}"><div><b>${m.t}</b><div class="muted dos">${esc(plantilla(k))}</div></div><span class="muted">›</span></div>`).join('')}</div>
     <h3>Retoques</h3>
     <div class="card"><label style="margin-top:0">Avisar que toca retoque después de (días)</label><input type="number" id="diasRet" inputmode="numeric" min="7" max="60" value="${D.diasRetoque}">
-      <p class="muted">En Clientas verás a quién ya le toca y no tiene cita próxima.</p></div>
+      <p class="muted">En Clientas verás a quién ya le toca y no tiene cita próxima.</p>
+      <div class="fila" style="align-items:flex-end"><div><label>Desde el día</label><input type="number" id="rtMin" inputmode="numeric" min="1" max="60" value="${D.retoqueDias.min}"></div><div><label>Primer precio hasta</label><input type="number" id="rtCorte" inputmode="numeric" min="1" max="60" value="${D.retoqueDias.corte}"></div><div><label>Último día</label><input type="number" id="rtMax" inputmode="numeric" min="1" max="60" value="${D.retoqueDias.max}"></div></div>
+      <p class="muted">Así quedan: ${rangoRet(1)} y ${rangoRet(2)}. Después es aplicación nueva.</p>
+      <label>Regla que ven tus clientas</label><textarea id="rtNota" rows="5" maxlength="300">${esc(notaRet())}</textarea></div>
     <h3>Tarjeta de lealtad</h3>
     <div class="card">
       <div class="switch"><span>Usar tarjeta de lealtad</span><input type="checkbox" id="lActivo" ${D.lealtad.activo?'checked':''}></div>
@@ -998,7 +1049,7 @@ function vAjustes(){
       <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Cargar respaldo</button></div>
       <input type="file" id="archivo" hidden>
     </div>
-    <p class="muted" style="text-align:center">AE Lashes, versión 2.5</p>`;
+    <p class="muted" style="text-align:center">AE Lashes, versión 3.0</p>`;
   document.querySelectorAll('[data-h-abierto],[data-h-ini],[data-h-fin]').forEach(el=>el.addEventListener('change',()=>{
     const i=el.dataset.hAbierto??el.dataset.hIni??el.dataset.hFin;
     if('hAbierto' in el.dataset) D.horario[i].abierto=el.checked;
@@ -1007,6 +1058,8 @@ function vAjustes(){
     guardar(); aviso('Horario guardado');
   }));
   ligarReservas();
+  ['rtMin','rtCorte','rtMax'].forEach(id=>$('#'+id).addEventListener('change',()=>{ const [a,b,c]=['rtMin','rtCorte','rtMax'].map(x=>Number($('#'+x).value)); if(!(a>=1&&a<=b&&b<c&&c<=60)){ aviso('Los días deben ir de menor a mayor'); return; } D.retoqueDias={min:a,corte:b,max:c}; guardar(); render(); aviso('Guardado'); }));
+  $('#rtNota').addEventListener('change',e=>{ const t=e.target.value.trim(); D.notaRetoque=''; if(t!==notaRet()) D.notaRetoque=t; guardar(); aviso('Guardado'); });
   $('#estudio').addEventListener('change',e=>{D.estudio=e.target.value.trim(); guardar(); render(); aviso('Nombre guardado');});
   $('#diasRet').addEventListener('change',e=>{D.diasRetoque=Math.min(60,Math.max(7,Number(e.target.value)||21)); e.target.value=D.diasRetoque; guardar(); aviso('Guardado');});
   $('#margen').addEventListener('change',e=>{D.margen=Math.max(0,Number(e.target.value)||0); guardar(); aviso('Guardado');});
@@ -1024,24 +1077,28 @@ function formServicio(s){
     <div class="hoja-top"><h2>${nuevo?'Nuevo servicio':'Editar servicio'}</h2><button class="btn-txt" data-cerrar>Cerrar</button></div>
     <form id="fServ">
       <label>Nombre</label><input name="nombre" value="${esc(s.nombre)}" placeholder="Ej. Wispy" required>
+      <label>Sección</label><select name="seccion">${SECCIONES.map(x=>`<option ${(s.seccion||'Otros')===x?'selected':''}>${x}</option>`).join('')}</select>
       <label>Descripción para tus clientas (opcional)</label><input name="desc" maxlength="120" value="${esc(s.desc||'')}" placeholder="Ej. Efecto natural, una extensión por pestaña">
       <label>Duración</label>${selDur('duracion', s.duracion, false, 'Sin definir')}
-      <label>Cómo ven el precio tus clientas</label><select name="modo">${Object.entries(MODOS).map(([k,v])=>`<option value="${k}" ${(s.modo||'desde')===k?'selected':''}>${v}</option>`).join('')}</select>
+      <label>Precio de aplicación</label><select name="modo">${Object.entries(MODOS).map(([k,v])=>`<option value="${k}" ${(s.modo||'desde')===k?'selected':''}>${v}</option>`).join('')}</select>
       <div class="fila" id="cajaPrecio"><div><label id="lbPrecio">Precio ($)</label><input name="precio" type="number" inputmode="decimal" min="0" step="any" value="${s.precio}"></div>
         <div id="cajaMax"><label>Hasta ($)</label><input name="precioMax" type="number" inputmode="decimal" min="0" step="any" value="${s.precioMax??''}"></div></div>
       <p class="muted">Se verá así: <b id="muestra"></b></p>
       <div class="switch"><span>Se puede reservar en línea</span><input type="checkbox" name="enLinea" ${s.enLinea!==false?'checked':''}></div>
-      <div class="switch"><span>Necesita retoque</span><input type="checkbox" name="retoque" ${s.retoque?'checked':''}></div>
+      <div class="switch"><span>Lleva retoque</span><input type="checkbox" name="retoque" ${s.retoque?'checked':''}></div>
+      <div id="cajaSR"><div class="fila"><div><label style="margin-top:0">Retoque ${rangoRet(1)} ($)</label><input name="precioR1" type="number" inputmode="decimal" min="0" step="any" value="${s.precioR1??''}"></div>
+        <div><label style="margin-top:0">Retoque ${rangoRet(2)} ($)</label><input name="precioR2" type="number" inputmode="decimal" min="0" step="any" value="${s.precioR2??''}"></div></div>
+        <label>Duración del retoque</label>${selDur('duracionR', s.duracionR||'', false, 'Igual que la aplicación')}</div>
       ${nuevo?'':`<div class="switch"><span>Mostrar al agendar</span><input type="checkbox" name="activo" ${s.activo?'checked':''}></div>`}
       <div style="height:12px"></div>
       <button class="btn" type="submit">Guardar</button>
       ${nuevo?'':`<button type="button" class="btn-peligro" style="width:100%;margin-top:8px" data-borrar-serv="${s.id}">${usado?'Este servicio tiene citas: mejor ocúltalo':'Eliminar servicio'}</button>`}
     </form>`);
-  const fs=$('#fServ'), verPrecio=()=>{ const m=fs.modo.value; $('#cajaPrecio').hidden=m==='diseno'; $('#cajaMax').hidden=m!=='rango'; $('#lbPrecio').textContent=m==='desde'?'Desde ($)':m==='rango'?'De ($)':'Precio ($)';
+  const fs=$('#fServ'), verPrecio=()=>{ const m=fs.modo.value; $('#cajaPrecio').hidden=m==='diseno'; $('#cajaMax').hidden=m!=='rango'; $('#cajaSR').hidden=!fs.retoque.checked; $('#lbPrecio').textContent=m==='desde'?'Desde ($)':m==='rango'?'De ($)':'Precio ($)';
     $('#muestra').textContent=precioTxt({modo:m,precio:fs.precio.value,precioMax:fs.precioMax.value}); };
-  fs.addEventListener('input',verPrecio); verPrecio();
+  fs.addEventListener('input',verPrecio); fs.retoque.addEventListener('change',verPrecio); verPrecio();
   $('#fServ').addEventListener('submit',e=>{e.preventDefault(); const f=e.target;
-    const d={nombre:f.nombre.value.trim(), duracion:f.duracion.value===''?'':Number(f.duracion.value), precio:f.precio.value===''?'':Number(f.precio.value), activo:f.activo?f.activo.checked:true, retoque:f.retoque.checked, modo:f.modo.value, precioMax:f.precioMax.value===''?'':Number(f.precioMax.value), desc:f.desc.value.trim(), enLinea:f.enLinea.checked};
+    const d={nombre:f.nombre.value.trim(), duracion:f.duracion.value===''?'':Number(f.duracion.value), precio:f.precio.value===''?'':Number(f.precio.value), activo:f.activo?f.activo.checked:true, retoque:f.retoque.checked, modo:f.modo.value, precioMax:f.precioMax.value===''?'':Number(f.precioMax.value), desc:f.desc.value.trim(), enLinea:f.enLinea.checked, seccion:f.seccion.value, precioR1:f.precioR1.value===''?'':Number(f.precioR1.value), precioR2:f.precioR2.value===''?'':Number(f.precioR2.value), duracionR:f.duracionR.value===''?'':Number(f.duracionR.value)};
     if(d.modo==='rango'&&!(d.precioMax>d.precio)){ aviso('El segundo precio debe ser mayor'); return; }
     if(nuevo) D.servicios.push({id:uid(),...d}); else Object.assign(s,d);
     guardar(); cerrarHoja(); render(); aviso('Servicio guardado');});
