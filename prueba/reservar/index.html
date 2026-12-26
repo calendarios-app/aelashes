@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>PRUEBA · Agenda tu cita en AE Lashes</title>
+<meta name="description" content="Consulta servicios y precios de pestañas y agenda tu cita en AE Lashes.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png">
+<style>
+@font-face{font-family:Jost;src:url(../jost.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{--negro:#0A0A0A;--gris:#686868;--linea:#E6E6E6;--suave:#F5F5F5;--rosa:#F8E1E6;--rosa2:#EDBFCB;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#fff;color:var(--negro);font:400 17px/1.4 Jost,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(130px + env(safe-area-inset-bottom))}
+.logo{display:block;width:190px;height:190px;margin:0 auto 16px}
+h1{font-size:40px;font-weight:300;line-height:1.05;letter-spacing:-.01em;margin:0 0 8px;text-align:center}
+.intro{text-align:center;color:var(--gris);margin:0 auto 34px;max-width:36ch}
+h2{font-size:24px;font-weight:400;margin:38px 0 10px;scroll-margin-top:16px}
+p{margin:6px 0}.muted{color:var(--gris);font-size:15px}
+button,a.btn{font:inherit;color:inherit;border:0;background:none;cursor:pointer;border-radius:10px;min-height:46px;padding:12px 16px;text-decoration:none;text-align:center;display:block}
+:focus-visible{outline:2px solid var(--negro);outline-offset:2px}
+.btn{background:var(--negro)!important;color:#fff!important;font-weight:500;width:100%}.btn[disabled]{background:#BDBDBD!important}
+.btn2{background:var(--suave);width:100%;font-weight:500;margin-top:10px}
+.serv{display:grid;grid-template-columns:24px 1fr auto;gap:2px 14px;width:100%;text-align:left;padding:15px 12px;margin:0;border-radius:0;border-top:1px solid var(--linea);align-items:start}
+.serv:last-child{border-bottom:1px solid var(--linea)}
+.serv i{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px #8A8A8A;grid-row:1/3;display:grid;place-items:center}
+.serv b{font-weight:500;font-size:19px;line-height:1.25}.serv .pr{font-size:17px;line-height:1.4;text-align:right;white-space:nowrap}
+.serv .d{grid-column:2/4;color:var(--gris);font-size:15px}
+h3{font-size:19px;font-weight:500;margin:26px 0 8px}
+.tb{grid-column:2/4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:14px;line-height:1.25;color:var(--gris);margin-top:8px}
+.tb span{display:flex;flex-direction:column;justify-content:space-between}.tb em{font-style:normal;color:var(--negro);font-size:18px;margin-top:3px}
+.serv[aria-pressed=true] .tb{color:#4A4A4A}
+.tipo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tipo button{box-shadow:inset 0 0 0 1px #CFCFCF;padding:12px 10px;line-height:1.3}.tipo b{display:block;font-weight:500}
+.tipo button[aria-pressed=true]{background:var(--negro);color:#fff;box-shadow:none}
+.dr small{display:block;font-size:14px;color:var(--gris)}.dr button{padding:7px 4px!important;line-height:1.3}.dr button[aria-pressed=true] small{color:#fff}.dr button[disabled]{color:#8A8A8A;background:var(--suave);box-shadow:none!important;cursor:default}
+.vent{border-top:1px solid var(--linea);margin-top:16px}.vent div{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--linea)}
+.vent small{display:block;color:var(--gris);font-size:15px}.vent em{font-style:normal;font-weight:500;font-size:19px}
+.serv[aria-pressed=true]{background:var(--rosa)}.serv[aria-pressed=true] .d{color:#4A4A4A}
+.serv[aria-pressed=true] i{background:var(--negro);box-shadow:none}
+.serv i svg{display:none}.serv[aria-pressed=true] i svg{display:block}
+.mes{display:flex;justify-content:space-between;align-items:center}.mes b{font-weight:500;font-size:19px}
+.mes button{font-size:26px;font-weight:300;padding:0;width:46px;line-height:1}.mes button[disabled]{opacity:.2}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.cal small{font-size:14px;color:var(--gris);padding:4px 0 6px}
+.cal button{padding:0;height:46px;width:46px;justify-self:center;border-radius:50%;font-size:18px;background:var(--rosa)}
+.cal button{width:min(44px,100%);height:44px;min-height:0;margin:2px 0}
+.cal button[disabled]{background:none;color:#8F8F8F;cursor:default}
+.cal button[aria-pressed=true]{background:var(--negro);color:#fff;font-weight:500}
+.horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.horas button{padding:0;box-shadow:inset 0 0 0 1px #CFCFCF}
+.horas button[aria-pressed=true]{background:var(--negro);color:#fff;box-shadow:none;font-weight:500}
+label{display:block;font-size:15px;color:var(--gris);margin:14px 0 5px}
+input,textarea{font:inherit;width:100%;min-height:48px;padding:11px 12px;border:1px solid transparent;border-radius:10px;background:var(--suave);color:var(--negro);-webkit-appearance:none;appearance:none}
+input:focus,textarea:focus{outline:0;border-color:var(--negro);background:#fff}
+textarea{min-height:80px;resize:vertical}
+.pie{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--linea);padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
+.pie div{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:14px}
+.pie span{flex:1;font-size:15px;line-height:1.3}.pie span b{font-weight:500;display:block;font-size:17px}
+.pie .btn{width:auto;flex:none}
+.caja{background:var(--rosa);border-radius:14px;padding:16px 18px;margin:0 0 24px}.caja b{font-weight:500}
+.error{scroll-margin:120px;background:var(--rosa2);border-radius:10px;padding:11px 14px;margin:14px 0}
+.demo{background:var(--suave);color:var(--gris);font-size:15px;text-align:center;padding:9px 16px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<div class="demo" id="demo" hidden>Página de prueba, con precios de ejemplo</div>
+<main>
+  <img class="logo" src="../logo.png" alt="AE Lashes" width="190" height="190">
+  <h1 id="tit">Agenda tu cita</h1>
+  <p class="intro" id="intro">Cargando horarios…</p>
+  <div id="mias"></div>
+  <form id="f" hidden novalidate>
+    <h2 style="margin-top:0">Elige tu servicio</h2><div id="servs"></div><p class="muted" id="notaPrecio"></p>
+    <section id="sTipo" hidden><h2 id="tT">¿Aplicación nueva o retoque?</h2><div class="tipo" id="tipo"></div>
+      <div id="cUlt" hidden><label for="ult">¿Qué día fue tu última aplicación o retoque?</label><input id="ult" type="date"><div id="ventana"></div><p class="muted" id="regla"></p></div></section>
+    <section id="sDia" hidden><h2>Elige el día</h2><div class="horas dr" id="diasR" hidden></div><div id="cajaCal"><div class="mes"><button type="button" id="ant" aria-label="Mes anterior">‹</button><b id="mesT"></b><button type="button" id="sig" aria-label="Mes siguiente">›</button></div><div class="cal" id="cal"></div><p class="muted">En rosa, los días con lugar.</p></div></section>
+    <section id="sHora" hidden><h2 id="hT">Elige la hora</h2><div class="horas" id="horas"></div></section>
+    <section id="sDatos" hidden><h2>Tus datos</h2>
+      <label for="nombre">Nombre y apellido</label><input id="nombre" autocomplete="name" maxlength="60">
+      <label for="tel">WhatsApp</label><input id="tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="10 dígitos">
+      <label for="nota">¿Algo que debamos saber? (opcional)</label><textarea id="nota" maxlength="300" placeholder="El efecto que buscas, si traes extensiones de otro lugar…"></textarea>
+      <p class="muted">Tu nombre y teléfono solo los ve AE Lashes, para organizar tu cita.</p></section>
+    <div class="error" id="err" role="alert" hidden></div>
+  </form>
+  <div id="fin" hidden></div>
+</main>
+<div class="pie" id="pie" hidden><div><span id="res"></span><button class="btn" id="ir" type="button"></button></div></div>
+<script src="../config.js"></script>
+<script>
+const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'], MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const pad=n=>String(n).padStart(2,'0'), iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`, de=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
+const min=h=>{const[a,b]=h.split(':').map(Number);return a*60+b}, hora=m=>`${Math.floor(m/60)%12||12}:${pad(m%60)} ${m>=720?'pm':'am'}`;
+const dur=m=>m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`, larga=s=>{const d=de(s);return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`};
+const lee=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}, pon=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+// La hora que cuenta es la del estudio (CDMX), aunque el teléfono de la clienta tenga otra
+function ahora(){ const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value])); return {f:`${p.year}-${p.month}-${p.day}`,m:p.hour*60+ +p.minute}; }
+const DEMO=!!window.AE_DEMO, MIAS=DEMO?'ae-demo-mias':'ae-mis-solicitudes';
+let ret=null,ult='';
+let F,db,A=null,apart=[],sel=[],dia='',ini=null,mes=0,enviando=false;
+
+async function traer(){
+  if(DEMO){ A=lee('ae-demo-agenda',null)||await (await fetch('../agenda-ejemplo.json')).json(); apart=lee('ae-demo-apartados',[]).map(x=>({...x,ms:x.creado})); return; }
+  if(!window.AE_CONFIG) return;
+  if(!F){ F=await import('../fb-publico.js'); db=F.getFirestore(F.initializeApp(window.AE_CONFIG)); }
+  const [a,p]=await Promise.all([F.getDoc(F.doc(db,'publico','agenda')),F.getDocs(F.query(F.collection(db,'apartados'),F.where('fecha','>=',ahora().f)))]);
+  A=a.exists()?a.data():null; apart=p.docs.map(d=>({id:d.id,...d.data(),ms:d.data().creado?.toMillis?.()||0}));
+}
+async function enviar(s){
+  if(DEMO){ const id='d'+Date.now(); pon('ae-demo-solicitudes',[...lee('ae-demo-solicitudes',[]),{id,...s,creado:Date.now()}]);
+    pon('ae-demo-apartados',[...lee('ae-demo-apartados',[]),{id,fecha:s.fecha,ini:s.ini,fin:s.fin,estado:'pendiente',creado:Date.now()}]); return id; }
+  const r=F.doc(F.collection(db,'solicitudes')), b=F.writeBatch(db), creado=F.serverTimestamp();
+  b.set(r,{...s,creado}); b.set(F.doc(db,'apartados',r.id),{fecha:s.fecha,ini:s.ini,fin:s.fin,estado:'pendiente',creado}); await b.commit(); return r.id;
+}
+const elegidos=()=>sel.map(id=>A.servicios.find(s=>s.id===id)).filter(Boolean), principal=()=>elegidos().find(s=>s.sec&&s.sec!=='Otros'), conRt=()=>!!principal()?.rt, esRet=()=>conRt()&&ret===true, total=()=>elegidos().reduce((a,s)=>a+(esRet()&&s===principal()?s.rt.dur:s.dur),0);
+const mas=(f,n)=>{const d=de(f);d.setDate(d.getDate()+n);return iso(d)}, entre=(a,b)=>Math.round((de(b)-de(a))/864e5), corta=f=>{const d=de(f);return `${d.getDate()} de ${MESES[d.getMonth()]}`};
+const precioRt=f=>entre(ult,f)<=A.ret.corte?principal().rt.p1:principal().rt.p2;
+const listo=()=>sel.length&&(!conRt()||ret===false||(ret===true&&!!ult&&ult<=ahora().f));
+const nomEl=s=>esRet()&&s===principal()?`Retoque de ${s.nombre}`:s.nombre;
+function libres(f){
+  const n=ahora(), h=A.horario[de(f).getDay()], d=total(); if(!h?.abierto||A.bloqueados.includes(f)||!d) return [];
+  const dif=Math.round((de(f)-de(n.f))/864e5); if(dif<0||dif>A.maxDias) return [];
+  if(esRet()){ const k=ult?entre(ult,f):-1; if(k<A.ret.min||k>A.ret.max) return []; } // solo los días en que cuenta como retoque
+  // un apartado sin respuesta suelta el horario a las 24 horas
+  const oc=(A.dias[f]||[]).map(x=>x.split('-').map(Number)).concat(apart.filter(x=>x.fecha===f&&x.estado==='pendiente'&&Date.now()-x.ms<864e5).map(x=>[x.ini,x.fin]));
+  const out=[]; for(let a=min(h.ini);a+d<=min(h.fin);a+=30) if(dif*1440+a-n.m>=A.minHoras*60 && oc.every(([x,y])=>a>=y+A.margen||a+d+A.margen<=x)) out.push(a);
+  return out;
+}
+const PALOMA='<svg width="13" height="10" fill="none" stroke="#fff" stroke-width="2"><path d="M1 5l4 4 7-8"/></svg>';
+function pintar(){
+  const SEC=['Básicas','Volumen','Efectos','Otros'], secs=A.servicios.some(s=>s.sec&&s.sec!=='Otros');
+  const fila=s=>`<button type="button" class="serv" data-s="${esc(s.id)}" aria-pressed="${sel.includes(s.id)}"><i>${PALOMA}</i><b>${esc(s.nombre)}</b><span class="pr">${s.rt?'':esc(s.precio)}</span><span class="d">${s.desc?esc(s.desc).replace(/([^.!?])$/,'$1.')+' ':''}Dura ${dur(s.dur)}.</span>${s.rt?`<span class="tb"><span>Aplicación<em>${esc(s.precio)}</em></span><span>Retoque ${A.ret.min} a ${A.ret.corte} días<em>${esc(s.rt.p1)}</em></span><span>Retoque ${A.ret.corte+1} a ${A.ret.max} días<em>${esc(s.rt.p2)}</em></span></span>`:''}</button>`;
+  $('servs').innerHTML=secs?SEC.map(x=>{ const L=A.servicios.filter(s=>(s.sec||'Otros')===x); return L.length?`<h3>${x==='Otros'?'Otros servicios':x}</h3>`+L.map(fila).join(''):''; }).join(''):A.servicios.map(fila).join('');
+  // aplicación o retoque
+  $('sTipo').hidden=!conRt();
+  if(conRt()){ const P=principal(); $('tT').textContent=`${P.nombre}: ¿aplicación nueva o retoque?`;
+    $('tipo').innerHTML=`<button type="button" data-t="0" aria-pressed="${ret===false}"><b>Aplicación nueva</b>${esc(P.precio)}</button><button type="button" data-t="1" aria-pressed="${ret===true}"><b>Retoque</b>${P.rt.p1===P.rt.p2?esc(P.rt.p1):`${esc(P.rt.p1)} o ${esc(P.rt.p2)}`}</button>`;
+    $('cUlt').hidden=ret!==true; $('regla').textContent=A.ret.nota; $('ult').max=ahora().f; pintarVentana(); }
+  $('notaPrecio').textContent=A.servicios.some(s=>/^Desde|^Según| a \$/.test(s.precio))?'Si el precio dice "desde", es un rango o depende del diseño, el total se confirma contigo.':'';
+  const n=ahora(), base=de(n.f), m0=new Date(base.getFullYear(),base.getMonth()+mes,1,12), y=m0.getFullYear(), m=m0.getMonth();
+  const abreDia=listo()&&(!esRet()||hayVentana); $('sDia').hidden=!abreDia; if(!abreDia){dia='';ini=null}
+  $('mesT').textContent=MESES[m].replace(/^./,c=>c.toUpperCase())+' '+y;
+  const fin=new Date(base); fin.setDate(fin.getDate()+A.maxDias); $('ant').disabled=mes===0; $('sig').disabled=new Date(y,m+1,1,12)>fin;
+  let c=['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(x=>`<small>${x}</small>`).join('')+'<span></span>'.repeat((m0.getDay()+6)%7);
+  for(let d=1;d<=new Date(y,m+1,0).getDate();d++){ const f=`${y}-${pad(m+1)}-${pad(d)}`, hay=abreDia&&libres(f).length; c+=`<button type="button" data-d="${f}" ${hay?'':'disabled'} aria-pressed="${f===dia}" aria-label="${larga(f)}">${d}</button>`; }
+  $('cal').innerHTML=c;
+  $('cajaCal').hidden=esRet(); $('diasR').hidden=!esRet();
+  if(esRet()&&abreDia){ let q=''; for(let k=A.ret.min;k<=A.ret.max;k++){ const f=mas(ult,k), d=de(f); if(f<n.f) continue; const hay=libres(f).length; q+=`<button type="button" data-d="${f}" ${hay?'':'disabled'} aria-pressed="${f===dia}" aria-label="${larga(f)}">${DIAS[d.getDay()].slice(0,3).replace(/^./,x=>x.toUpperCase())} ${d.getDate()} ${MESES[d.getMonth()].slice(0,3)}<small>${hay?esc(precioRt(f)):'Sin lugar'}</small></button>`; } $('diasR').innerHTML=q; }
+  const L=dia?libres(dia):[]; if(ini!==null&&!L.includes(ini)) ini=null; if(dia&&!L.length) dia='';
+  $('sHora').hidden=!dia; if(dia){ $('hT').textContent=`Hora para el ${larga(dia)}`; $('horas').innerHTML=L.map(a=>`<button type="button" data-h="${a}" aria-pressed="${a===ini}">${hora(a)}</button>`).join(''); }
+  $('sDatos').hidden=ini===null;
+  $('pie').hidden=!sel.length; const e=elegidos();
+  $('res').innerHTML=`<b>${esc(e.map(nomEl).join(' + '))}</b>${dia?larga(dia)+(ini!==null?', '+hora(ini):'')+(esRet()?`. ${entre(ult,dia)} días, retoque ${esc(precioRt(dia))}`:''):conRt()&&!listo()?'':e.length===1&&!esRet()?esc(e[0].precio)+', '+dur(total()):dur(total())+' en total'}`;
+  $('ir').textContent=ini!==null?'Enviar solicitud':dia?'Elegir hora':!abreDia?'Continuar':'Elegir día'; $('ir').disabled=enviando;
+}
+const error=t=>{ $('err').hidden=!t; $('err').textContent=t||''; if(t) $('err').scrollIntoView({block:'center'}); };
+const lleva=i=>$(i).querySelector('h2').scrollIntoView();
+$('servs').onclick=e=>{ const b=e.target.closest('[data-s]'); if(!b) return; const id=b.dataset.s, s=A.servicios.find(x=>x.id===id), set=x=>x?.sec&&x.sec!=='Otros';
+  if(sel.includes(id)) sel=sel.filter(x=>x!==id); else { if(set(s)){ if(sel.some(x=>set(A.servicios.find(y=>y.id===x)))) ret=null; sel=sel.filter(x=>!set(A.servicios.find(y=>y.id===x))); } if(sel.length<4) set(s)?sel.unshift(id):sel.push(id); } // un solo tipo de pestaña por cita
+  if(!conRt()) ret=null; error(); mes=0; pintar(); };
+$('tipo').onclick=e=>{ const b=e.target.closest('[data-t]'); if(!b) return; ret=b.dataset.t==='1'; dia='';ini=null; error(); mes=0; pintar(); if(!ret) lleva('sDia'); };
+$('ult').onchange=()=>{ ult=$('ult').value; dia='';ini=null; error(); pintar(); };
+let hayVentana=false;
+function pintarVentana(){ const c=$('ventana'); hayVentana=false; if(ret!==true||!ult){ c.innerHTML=''; return; }
+  const h=ahora().f, P=principal(), R=A.ret, cambiar=`<button type="button" class="btn2" data-nueva>Mejor pedir aplicación nueva</button>`;
+  if(ult>h){ c.innerHTML='<div class="error">Esa fecha todavía no llega. Pon el día de tu última visita.</div>'; return; }
+  const a=mas(ult,R.min), m=mas(ult,R.corte), z=mas(ult,R.max), hoyVan=entre(ult,h);
+  if(z<h){ c.innerHTML=`<div class="error">Ya pasaron ${hoyVan} días. Después de ${R.max} días es aplicación nueva: ${esc(P.precio)}.</div>${cambiar}`; return; }
+  for(let k=R.min;k<=R.max&&!hayVentana;k++) hayVentana=libres(mas(ult,k)).length>0;
+  const fila=(x,y,p)=>y<h?'':`<div><span>${x<h?`Hasta el ${corta(y)}`:x===y?`El ${corta(x)}`:`Del ${corta(x)} al ${corta(y)}`}<small>${entre(ult,x<h?h:x)} a ${entre(ult,y)} días</small></span><em>${esc(p)}</em></div>`;
+  c.innerHTML=`<p style="margin-top:14px">Hoy llevas ${hoyVan} día${hoyVan===1?'':'s'}. Tu retoque según el día en que vengas:</p><div class="vent">${fila(a,m,P.rt.p1)}${fila(mas(ult,R.corte+1),z,P.rt.p2)}</div>`
+    +(hayVentana?'':`<div class="error">No quedan horarios en esos días.${A.whatsapp?` <a href="https://wa.me/${A.whatsapp}" target="_blank" rel="noopener" style="color:inherit">Escríbenos por WhatsApp</a>.`:''}</div>${cambiar}`); }
+$('ventana').onclick=e=>{ if(e.target.closest('[data-nueva]')){ ret=false; mes=0; pintar(); lleva('sDia'); } };
+$('sDia').onclick=e=>{ const b=e.target.closest('[data-d]'); if(!b||b.disabled) return; dia=b.dataset.d; ini=null; error(); pintar(); lleva('sHora'); };
+$('horas').onclick=e=>{ const b=e.target.closest('[data-h]'); if(!b) return; ini=+b.dataset.h; error(); pintar(); lleva('sDatos'); };
+$('ant').onclick=()=>{mes--;pintar()}; $('sig').onclick=()=>{mes++;pintar()};
+$('f').oninput=()=>error();
+$('f').onsubmit=e=>{e.preventDefault(); mandar()};
+$('ir').onclick=()=>{ if(ini!==null) mandar(); else lleva(dia?'sHora':$('sDia').hidden?'sTipo':'sDia'); };
+async function mandar(){
+  if(enviando||ini===null) return; const nombre=$('nombre').value.trim(); let tel=$('tel').value.replace(/\D/g,''); if(tel.length>10) tel=tel.slice(-10);
+  if(nombre.length<2){ error('Escribe tu nombre.'); $('nombre').focus(); return; }
+  if(tel.length!==10){ error('Escribe tu WhatsApp a 10 dígitos.'); $('tel').focus(); return; }
+  enviando=true; error(); $('ir').disabled=true; $('ir').textContent='Enviando…';
+  try{
+    await traer(); if(!A?.abierta) throw {t:'Las reservas se cerraron en este momento. Escríbenos por WhatsApp.'};
+    sel=sel.filter(id=>A.servicios.some(s=>s.id===id)); if(!sel.length||!listo()) throw {t:'Ese servicio ya no está disponible. Elige otro.'};
+    if(!libres(dia).includes(ini)){ ini=null; throw {t:'Ese horario se acaba de ocupar. Elige otro, por favor.'}; }
+    const s={nombre,tel,nota:$('nota').value.trim().slice(0,300),servicios:sel.map(id=>esRet()&&id===principal().id?`${id}|r|${ult}`:id),fecha:dia,ini,fin:ini+total()};
+    const id=await enviar(s), txt=elegidos().map(nomEl).join(' + ')+(esRet()?` (${entre(ult,dia)} días, ${precioRt(dia)})`:''); pon(MIAS,[...lee(MIAS,[]),{id,fecha:dia,ini,txt}]);
+    const msg=`¡Hola! Soy ${nombre}. Acabo de pedir una cita en su página: ${txt}, ${larga(dia)} a las ${hora(ini)}.`;
+    $('f').hidden=true; $('mias').hidden=true; $('tit').textContent='Solicitud enviada'; $('intro').textContent='Tu horario queda apartado mientras la revisamos. Todavía no está confirmada: te avisamos por WhatsApp.';
+    $('fin').hidden=false; $('fin').innerHTML=`<div class="caja"><b>${esc(txt)}</b><br>${larga(dia).replace(/^./,c=>c.toUpperCase())}, ${hora(ini)}<br>${esc(nombre)}</div>${A.whatsapp?`<a class="btn" href="https://wa.me/${A.whatsapp}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Avisar por WhatsApp</a><p class="muted" style="text-align:center">Así te respondemos más rápido.</p>`:''}<button class="btn2" type="button" onclick="location.reload()">Pedir otra cita</button>`;
+    enviando=false; $('pie').hidden=true; scrollTo(0,0);
+  }catch(e){ enviando=false; pintar(); error(e.t||'No se pudo enviar. Revisa tu internet e inténtalo de nuevo.'); }
+}
+function mias(){ const h=ahora().f, t={pendiente:'Por confirmar',aceptada:'Confirmada',rechazada:'Ese horario no se pudo. Elige otro.'};
+  const L=lee(MIAS,[]).filter(x=>x.fecha>=h).map(x=>({...x,e:apart.find(a=>a.id===x.id)?.estado})).filter(x=>x.e);
+  $('mias').innerHTML=L.map(x=>`<div class="caja"><b>${t[x.e]}</b><br>${esc(x.txt)}, ${larga(x.fecha)}, ${hora(x.ini)}</div>`).join(''); }
+(async()=>{
+  $('demo').hidden=!DEMO;
+  try{ await traer(); }catch(e){ $('intro').textContent='No pudimos cargar los horarios. Revisa tu internet y vuelve a abrir la página.'; return; }
+  mias();
+  if(!A||!A.abierta||!A.servicios.length){ $('intro').textContent='Por ahora no estamos recibiendo citas por aquí.'; if(A?.whatsapp) $('intro').innerHTML+=` <a href="https://wa.me/${A.whatsapp}" style="color:inherit">Escríbenos por WhatsApp</a>.`; return; }
+  $('intro').textContent=A.nota||'Elige servicio, día y hora. Te confirmamos por WhatsApp.'; $('f').hidden=false; pintar();
+})();
+</script>
+</body>
+</html>
